@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#12090D">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LibibChat">
+    <link rel="apple-touch-icon" href="https://via.placeholder.com/180/1F0F16/D4AF37?text=L">
+    <title>LibibChat — Anonim Lounge</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cormorant Garamond (Başlıklar için sofistike font) & Plus Jakarta Sans (Okunabilirlik) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome İkonlar -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        plum: {
+                            950: '#12090D', // Ana arka plan (Derin mürdüm-siyah)
+                            900: '#1F0F16', // Kart arka planı (Koyu bordo)
+                            850: '#29141D', // Hover / İkincil kart
+                            800: '#381C28', // İnce çizgiler ve kenarlıklar
+                        },
+                        champagne: {
+                            500: '#D4AF37', // Ana vurgu (Sıcak şampanya altını)
+                            400: '#E2C285', // Yumuşak şampanya altını
+                            300: '#EFE0C2', // Açık şampanya
+                        },
+                        cream: {
+                            100: '#F5EFE6', // Ana metin (Kırık beyaz / bej)
+                            300: '#A89B8C', // İkincil metin (Soluk bej)
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #12090D;
+            color: #F5EFE6;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Özel Kaydırma Çubuğu */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #12090D;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #381C28;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #D4AF37;
+        }
+        /* Cam efekti ve yumuşak geçişler */
+        .glass-header {
+            background: rgba(18, 9, 13, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .gold-glow:focus-within {
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.12);
+            border-color: rgba(226, 194, 133, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-champagne-500 selection:text-plum-950">
+
+    <!-- Bildirim Toast (Alert yerine sofistike bildirim) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Yükleniyor Ekranı -->
+    <div id="loading-screen" class="fixed inset-0 z-50 bg-plum-950 flex flex-col items-center justify-center transition-opacity duration-500">
+        <div class="w-12 h-12 rounded-full border-2 border-plum-800 border-t-champagne-400 animate-spin mb-4"></div>
+        <h1 class="font-serif text-3xl text-champagne-400 tracking-wider">LibibChat</h1>
+        <p class="text-cream-300 text-xs mt-1 tracking-widest uppercase">Lounge Hazırlanıyor...</p>
+    </div>
+
+    <!-- iPhone Ana Ekrana Ekleme Rehberi (MODAL) -->
+    <div id="iphone-install-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-plum-900 border border-champagne-400/40 rounded-3xl p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-2xl bg-champagne-500/10 border border-champagne-400/30 flex items-center justify-center text-champagne-400 mb-4 mx-auto">
+                <i class="fa-solid fa-arrow-up-from-bracket text-xl"></i>
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-cream-100 mb-2">iPhone Ana Ekrana Ekle</h3>
+            <p class="text-cream-300 text-sm leading-relaxed mb-5">
+                Safari'de alttaki veya üstteki <span class="text-champagne-400 font-semibold">Paylaş</span> simgesine dokunun, ardından <span class="text-champagne-400 font-semibold">"Ana Ekrana Ekle"</span> seçeneğini seçin.
+            </p>
+            <button type="button" id="close-iphone-modal-btn" class="w-full py-3 rounded-xl bg-champagne-400 text-plum-950 text-sm font-bold hover:bg-champagne-500 transition-colors">
+                Anladım
+            </button>
+        </div>
+    </div>
+
+    <!-- 1. AŞAMA: İLK GİRİŞ (ONBOARDING - CİNSİYET VE YAŞ) -->
+    <div id="onboarding-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-plum-900 via-plum-950 to-plum-950">
+        <div class="w-full max-w-md bg-plum-900/90 border border-plum-800 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+            <!-- Dekoratif Üst Parıltı -->
+            <div class="absolute -top-24 -right-24 w-48 h-48 bg-champagne-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="text-center mb-8">
+                <span class="inline-block px-3 py-1 rounded-full bg-plum-950 border border-plum-800 text-champagne-400 text-xs tracking-widest uppercase mb-3">
+                    Özel & Anonim
+                </span>
+                <h1 class="font-serif text-4xl font-bold text-cream-100 tracking-wide">LibibChat</h1>
+                <p class="text-cream-300 text-sm mt-2 leading-relaxed">
+                    Kimliğiniz tamamen gizli kalır. Topluluğa katılmak için yalnızca cinsiyet ve yaşınızı belirtin.
+                </p>
+            </div>
+
+            <form id="onboarding-form" class="space-y-6">
+                <!-- Cinsiyet Seçimi -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-champagne-400 mb-3">
+                        Cinsiyetiniz
+                    </label>
+                    <div class="grid grid-cols-3 gap-3" id="gender-options">
+                        <button type="button" data-gender="Kadın" class="gender-btn py-3 px-2 rounded-2xl border border-plum-800 bg-plum-950/60 text-cream-300 text-sm font-medium hover:border-champagne-400/50 transition-all flex flex-col items-center gap-1.5">
+                            <i class="fa-solid fa-venus text-base"></i>
+                            <span>Kadın</span>
+                        </button>
+                        <button type="button" data-gender="Erkek" class="gender-btn py-3 px-2 rounded-2xl border border-plum-800 bg-plum-950/60 text-cream-300 text-sm font-medium hover:border-champagne-400/50 transition-all flex flex-col items-center gap-1.5">
+                            <i class="fa-solid fa-mars text-base"></i>
+                            <span>Erkek</span>
+                        </button>
+                        <button type="button" data-gender="Belirtilmedi" class="gender-btn py-3 px-2 rounded-2xl border border-plum-800 bg-plum-950/60 text-cream-300 text-sm font-medium hover:border-champagne-400/50 transition-all flex flex-col items-center gap-1.5">
+                            <i class="fa-solid fa-sparkles text-base"></i>
+                            <span>Diğer</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Yaş Girişi -->
+                <div>
+                    <label for="age-input" class="block text-xs font-semibold uppercase tracking-wider text-champagne-400 mb-2">
+                        Yaşınız (18 - 99)
+                    </label>
+                    <input type="number" id="age-input" min="18" max="99" placeholder="Örn: 24" required
+                        class="w-full px-4 py-3.5 rounded-2xl bg-plum-950 border border-plum-800 text-cream-100 placeholder-cream-300/40 focus:outline-none focus:border-champagne-400 transition-colors text-lg font-medium">
+                </div>
+
+                <!-- Devam Et Butonu -->
+                <button type="submit" class="w-full py-4 rounded-2xl bg-gradient-to-r from-champagne-500 to-champagne-400 text-plum-950 font-bold text-sm uppercase tracking-wider hover:opacity-95 active:scale-[0.99] transition-all shadow-lg shadow-champagne-500/10">
+                    Bilgileri Kontrol Et ve Gir
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- YANLIŞ GİRİLMESİN DİYE ONAY PENCERESİ (MODAL) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-plum-900 border border-champagne-400/40 rounded-3xl p-6 shadow-2xl transform transition-all">
+            <div class="w-12 h-12 rounded-2xl bg-champagne-500/10 border border-champagne-400/30 flex items-center justify-center text-champagne-400 mb-4 mx-auto">
+                <i class="fa-solid fa-shield-halved text-xl"></i>
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-center text-cream-100 mb-2">Bilgilerinizi Onaylayın</h3>
+            <p class="text-cream-300 text-sm text-center leading-relaxed mb-5">
+                Güvenlik ve şeffaflık gereği bu bilgiler <span class="text-champagne-400 font-semibold">bir daha değiştirilemez</span>. Doğru girdiğinizden emin misiniz?
+            </p>
+            
+            <div class="bg-plum-950 border border-plum-800 rounded-2xl p-4 mb-6 flex justify-around items-center">
+                <div class="text-center">
+                    <span class="block text-[11px] uppercase tracking-wider text-cream-300">Cinsiyet</span>
+                    <span id="confirm-gender-text" class="text-base font-bold text-champagne-400">-</span>
+                </div>
+                <div class="h-8 w-[1px] bg-plum-800"></div>
+                <div class="text-center">
+                    <span class="block text-[11px] uppercase tracking-wider text-cream-300">Yaş</span>
+                    <span id="confirm-age-text" class="text-base font-bold text-champagne-400">-</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" id="cancel-confirm-btn" class="py-3 rounded-xl border border-plum-800 text-cream-300 text-sm font-medium hover:bg-plum-850 transition-colors">
+                    Düzelt
+                </button>
+                <button type="button" id="final-confirm-btn" class="py-3 rounded-xl bg-champagne-400 text-plum-950 text-sm font-bold hover:bg-champagne-500 transition-colors flex items-center justify-center gap-2">
+                    <span>Onayla</span>
+                    <i class="fa-solid fa-check"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GİZLEME ONAY PENCERESİ (MODAL) -->
+    <div id="hide-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-plum-900 border border-plum-800 rounded-3xl p-6 shadow-2xl">
+            <div class="w-12 h-12 rounded-2xl bg-plum-950 border border-plum-800 flex items-center justify-center text-champagne-400 mb-4 mx-auto">
+                <i class="fa-regular fa-eye-slash text-xl"></i>
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-center text-cream-100 mb-2">Gönderiyi Gizle</h3>
+            <p class="text-cream-300 text-sm text-center leading-relaxed mb-6">
+                Bu platformda gönderiler kalıcı olarak silinemez, ancak gizlenebilir. Gizlediğinizde artık akışta görünmeyecektir. Onaylıyor musunuz?
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" id="cancel-hide-btn" class="py-3 rounded-xl border border-plum-800 text-cream-300 text-sm font-medium hover:bg-plum-850 transition-colors">
+                    Vazgeç
+                </button>
+                <button type="button" id="confirm-hide-btn" class="py-3 rounded-xl bg-champagne-400 text-plum-950 text-sm font-bold hover:bg-champagne-500 transition-colors">
+                    Evet, Gizle
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. AŞAMA: ANA UYGULAMA EKRANI (FEED) -->
+    <div id="main-app" class="hidden flex-1 flex flex-col max-w-2xl w-full mx-auto border-x border-plum-800/60 min-h-screen">
+        
+        <!-- Üst Bar (Sticky Header) -->
+        <header class="sticky top-0 z-30 glass-header border-b border-plum-800 px-5 py-4 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-champagne-500 to-champagne-300 flex items-center justify-center text-plum-950 font-serif font-bold text-lg shadow-md">
+                    L
+                </div>
+                <h1 class="font-serif text-2xl font-bold text-cream-100 tracking-wide">LibibChat</h1>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Sadece iPhone Ana Ekrana Ekle Butonu -->
+                <button id="iphone-install-btn" type="button"
+                    class="px-3 py-1.5 rounded-full bg-champagne-500/15 border border-champagne-400/50 text-champagne-400 hover:bg-champagne-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all">
+                    <i class="fa-brands fa-apple text-sm"></i>
+                    <span>Ana Ekrana Ekle</span>
+                </button>
+
+                <!-- Kullanıcı Rozeti -->
+                <div class="flex items-center gap-2 bg-plum-900 border border-plum-800 px-3.5 py-1.5 rounded-full">
+                    <span class="w-2 h-2 rounded-full bg-champagne-400 animate-pulse"></span>
+                    <span class="text-xs font-medium text-champagne-400 hidden sm:inline">Anonim Kullanıcı</span>
+                    <span id="header-user-badge" class="text-[11px] text-cream-300 sm:border-l border-plum-800 sm:pl-2"></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Yeni Tweet / İtiraf Yazma Alanı -->
+        <section class="p-5 border-b border-plum-800 bg-plum-900/40">
+            <div class="bg-plum-900 border border-plum-800 rounded-2xl p-4 gold-glow transition-all">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-champagne-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-feather-pointed"></i> Anonim Kullanıcı
+                    </span>
+                    <span id="char-count" class="text-xs text-cream-300">0 / 280</span>
+                </div>
+                <textarea id="tweet-input" rows="3" maxlength="280" placeholder="Aklından geçenleri anonim olarak fısılda... (Paylaşımlar silinemez, yalnızca gizlenebilir)"
+                    class="w-full bg-transparent text-cream-100 placeholder-cream-300/40 text-sm sm:text-base resize-none focus:outline-none leading-relaxed"></textarea>
+                
+                <div class="flex items-center justify-between pt-3 mt-2 border-t border-plum-800/70">
+                    <span class="text-[11px] text-cream-300/70 flex items-center gap-1">
+                        <i class="fa-solid fa-lock text-champagne-400/70"></i> Düzenleme ve silme kapalıdır
+                    </span>
+                    <button id="post-tweet-btn" class="px-5 py-2 rounded-xl bg-gradient-to-r from-champagne-500 to-champagne-400 text-plum-950 font-bold text-xs uppercase tracking-wider hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none">
+                        Paylaş
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Akış (Feed) Listesi -->
+        <main id="tweets-feed" class="flex-1 divide-y divide-plum-800/70 pb-12">
+            <!-- Tweetler buraya dinamik olarak yüklenecek -->
+            <div id="empty-feed" class="hidden py-16 px-4 text-center">
+                <i class="fa-regular fa-comments text-4xl text-plum-800 mb-3"></i>
+                <p class="font-serif text-xl text-cream-300">Henüz fısıldanan bir şey yok...</p>
+                <p class="text-xs text-cream-300/60 mt-1">İlk anonim gönderiyi sen paylaş.</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase SDK ve Uygulama Mantığı -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, 
+            collection, query, where, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, increment 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Senin libibchat2 Firebase Yapılandırman
+        const firebaseConfig = {
+            apiKey: "AIzaSyD0jFNrouecqCRxqgg3x0mAW30BknOHFJA",
+            authDomain: "libibchat2.firebaseapp.com",
+            projectId: "libibchat2",
+            storageBucket: "libibchat2.firebasestorage.app",
+            messagingSenderId: "523354306293",
+            appId: "1:523354306293:web:c456eaf3091dd6912b37bc",
+            measurementId: "G-HM9ZXJS5TE"
+        };
+
+        // Firebase Başlatma
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Uygulama Durumu (State)
+        let currentUser = null;
+        let currentUserProfile = null;
+        let selectedGender = null;
+        let pendingAge = null;
+        let tweetToHideId = null;
+        let feedUnsubscribe = null;
+        const openComments = new Set();
+        const commentListeners = new Map();
+
+        // DOM Elemanları
+        const loadingScreen = document.getElementById('loading-screen');
+        const onboardingScreen = document.getElementById('onboarding-screen');
+        const mainApp = document.getElementById('main-app');
+        const confirmModal = document.getElementById('confirm-modal');
+        const hideModal = document.getElementById('hide-modal');
+        const iphoneInstallModal = document.getElementById('iphone-install-modal');
+        const iphoneInstallBtn = document.getElementById('iphone-install-btn');
+        const closeIphoneModalBtn = document.getElementById('close-iphone-modal-btn');
+        const tweetsFeed = document.getElementById('tweets-feed');
+        const emptyFeed = document.getElementById('empty-feed');
+
+        // Sadece iPhone Ana Ekrana Ekle Butonu Davranışı
+        const isIPhone = /iphone|ipod/i.test(window.navigator.userAgent);
+        const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+
+        if (isStandalone && iphoneInstallBtn) {
+            iphoneInstallBtn.classList.add('hidden');
+        }
+
+        iphoneInstallBtn?.addEventListener('click', () => {
+            if (isIPhone) {
+                iphoneInstallModal?.classList.remove('hidden');
+            } else {
+                showToast("Bu özellik yalnızca iPhone içindir.");
+            }
+        });
+
+        closeIphoneModalBtn?.addEventListener('click', () => {
+            iphoneInstallModal?.classList.add('hidden');
+        });
+
+        // Yardımcı Fonksiyon: Sofistike Bildirim Gösterimi
+        function showToast(message, isError = false) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-0 ${
+                isError 
+                ? 'bg-red-950/95 border-red-800 text-red-200' 
+                : 'bg-plum-900/95 border-champagne-400/50 text-cream-100'
+            }`;
+            toast.innerHTML = `
+                <i class="fa-solid ${isError ? 'fa-circle-exclamation text-red-400' : 'fa-sparkles text-champagne-400'}"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // XSS Koruması
+        function escapeHTML(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Zaman Formatlama
+        function formatTime(timestamp) {
+            if (!timestamp) return 'Az önce';
+            const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            const diff = Math.floor((Date.now() - date.getTime()) / 1000);
+            if (diff < 60) return 'Az önce';
+            if (diff < 3600) return `${Math.floor(diff / 60)} dk önce`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)} sa önce`;
+            return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+        }
+
+        // 1. KİMLİK DOĞRULAMA VE BAŞLANGIÇ KONTROLÜ
+        signInAnonymously(auth).catch((error) => {
+            console.error("Anonim giriş hatası:", error);
+            showToast("Sunucuya bağlanılamadı. Firebase Authentication ayarlarını kontrol edin.", true);
+        });
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) return;
+            currentUser = user;
+
+            try {
+                const userDocRef = doc(db, 'users', user.uid);
+                const userSnap = await getDoc(userDocRef);
+
+                loadingScreen.classList.add('opacity-0');
+                setTimeout(() => loadingScreen.classList.add('hidden'), 500);
+
+                if (userSnap.exists()) {
+                    currentUserProfile = userSnap.data();
+                    enterMainApp();
+                } else {
+                    onboardingScreen.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error("Profil kontrol hatası:", error);
+                loadingScreen.classList.add('hidden');
+                onboardingScreen.classList.remove('hidden');
+            }
+        });
+
+        // 2. İLK GİRİŞ (ONBOARDING) VE ONAY MEKANİZMASI
+        document.querySelectorAll('.gender-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.gender-btn').forEach(b => {
+                    b.classList.remove('border-champagne-400', 'bg-champagne-500/15', 'text-champagne-400');
+                    b.classList.add('border-plum-800', 'bg-plum-950/60', 'text-cream-300');
+                });
+                btn.classList.remove('border-plum-800', 'bg-plum-950/60', 'text-cream-300');
+                btn.classList.add('border-champagne-400', 'bg-champagne-500/15', 'text-champagne-400');
+                selectedGender = btn.dataset.gender;
+            });
+        });
+
+        document.getElementById('onboarding-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const ageVal = parseInt(document.getElementById('age-input').value, 10);
+
+            if (!selectedGender) {
+                showToast("Lütfen cinsiyetinizi seçin.", true);
+                return;
+            }
+            if (isNaN(ageVal) || ageVal < 18 || ageVal > 99) {
+                showToast("Lütfen 18 ile 99 arasında geçerli bir yaş girin.", true);
+                return;
+            }
+
+            pendingAge = ageVal;
+            document.getElementById('confirm-gender-text').textContent = selectedGender;
+            document.getElementById('confirm-age-text').textContent = `${pendingAge} Yaş`;
+            confirmModal.classList.remove('hidden');
+        });
+
+        document.getElementById('cancel-confirm-btn').addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+        });
+
+        document.getElementById('final-confirm-btn').addEventListener('click', async () => {
+            const btn = document.getElementById('final-confirm-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Kaydediliyor...`;
+
+            try {
+                const profileData = {
+                    gender: selectedGender,
+                    age: pendingAge,
+                    createdAt: serverTimestamp()
+                };
+                await setDoc(doc(db, 'users', currentUser.uid), profileData);
+                currentUserProfile = profileData;
+
+                confirmModal.classList.add('hidden');
+                onboardingScreen.classList.add('hidden');
+                showToast("Kimliğiniz onaylandı. Lounge'a hoş geldiniz!");
+                enterMainApp();
+            } catch (error) {
+                console.error("Kayıt hatası:", error);
+                showToast("Kayıt sırasında hata oluştu. Kuralları kontrol edin.", true);
+                btn.disabled = false;
+                btn.innerHTML = `<span>Onayla</span><i class="fa-solid fa-check"></i>`;
+            }
+        });
+
+        function enterMainApp() {
+            mainApp.classList.remove('hidden');
+            document.getElementById('header-user-badge').textContent = `${currentUserProfile.gender}, ${currentUserProfile.age}`;
+            listenToTweets();
+        }
+
+        // 3. YENİ TWEET PAYLAŞMA
+        const tweetInput = document.getElementById('tweet-input');
+        const charCount = document.getElementById('char-count');
+        const postTweetBtn = document.getElementById('post-tweet-btn');
+
+        tweetInput.addEventListener('input', () => {
+            const len = tweetInput.value.length;
+            charCount.textContent = `${len} / 280`;
+        });
+
+        postTweetBtn.addEventListener('click', async () => {
+            const content = tweetInput.value.trim();
+            if (!content || !currentUser || !currentUserProfile) {
+                showToast("Lütfen paylaşmak için bir şeyler yazın.", true);
+                return;
+            }
+
+            postTweetBtn.disabled = true;
+            postTweetBtn.textContent = "Gönderiliyor...";
+
+            try {
+                await addDoc(collection(db, 'tweets'), {
+                    authorId: currentUser.uid,
+                    authorGender: currentUserProfile.gender,
+                    authorAge: currentUserProfile.age,
+                    content: content,
+                    isHidden: false,
+                    likes: [],
+                    bonusLikes: 0,
+                    commentCount: 0,
+                    lastCommentPreview: null,
+                    createdAt: serverTimestamp()
+                });
+                tweetInput.value = '';
+                charCount.textContent = '0 / 280';
+                showToast("Anonim gönderiniz yayınlandı.");
+            } catch (error) {
+                console.error("Paylaşım hatası:", error);
+                showToast("Gönderi paylaşılamadı.", true);
+            } finally {
+                postTweetBtn.disabled = false;
+                postTweetBtn.textContent = "Paylaş";
+            }
+        });
+
+        // 4. CANLI AKIŞ (FEED) DİNLEME VE RENDER ETME
+        function listenToTweets() {
+            if (feedUnsubscribe) {
+                feedUnsubscribe();
+            }
+
+            const tweetsQuery = query(collection(db, 'tweets'), where('isHidden', '==', false));
+            
+            feedUnsubscribe = onSnapshot(tweetsQuery, (snapshot) => {
+                const tweets = [];
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    tweets.push({ id: docSnap.id, ...data });
+                });
+
+                tweets.sort((a, b) => {
+                    const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : Date.now();
+                    const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : Date.now();
+                    return timeB - timeA;
+                });
+
+                renderTweets(tweets);
+            }, (error) => {
+                console.error("Akış dinleme hatası:", error);
+                showToast("Veriler yüklenirken bağlantı kesildi.", true);
+            });
+        }
+
+        function renderTweets(tweets) {
+            Array.from(tweetsFeed.children).forEach(child => {
+                if (child.id !== 'empty-feed') child.remove();
+            });
+
+            if (tweets.length === 0) {
+                emptyFeed.classList.remove('hidden');
+                return;
+            }
+            emptyFeed.classList.add('hidden');
+
+            tweets.forEach(tweet => {
+                const isMine = currentUser && tweet.authorId === currentUser.uid;
+                const likesArray = Array.isArray(tweet.likes) ? tweet.likes : [];
+                const isLiked = currentUser && likesArray.includes(currentUser.uid);
+                const bonusLikes = Number(tweet.bonusLikes) || 0;
+                const totalLikes = likesArray.length + bonusLikes;
+                const commentCount = tweet.commentCount || 0;
+                const hasComments = commentCount > 0;
+                const isCommentsOpen = openComments.has(tweet.id);
+
+                const article = document.createElement('article');
+                article.className = "p-5 hover:bg-plum-900/30 transition-colors";
+                article.innerHTML = `
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-plum-900 border border-champagne-400/30 flex items-center justify-center text-champagne-400 shrink-0">
+                                <i class="fa-solid fa-user-secret text-sm"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-semibold text-sm text-cream-100">Anonim Kullanıcı</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-plum-900 border border-plum-800 text-[11px] text-champagne-400">
+                                        ${escapeHTML(tweet.authorGender)}, ${escapeHTML(String(tweet.authorAge))}
+                                    </span>
+                                    ${isMine ? '<span class="text-[10px] uppercase tracking-wider text-cream-300/60 bg-plum-850 px-1.5 py-0.5 rounded">Sen</span>' : ''}
+                                </div>
+                                <span class="text-[11px] text-cream-300/60 block mt-0.5">${formatTime(tweet.createdAt)}</span>
+                            </div>
+                        </div>
+
+                        ${isMine ? `
+                            <button onclick="window.promptHideTweet('${tweet.id}')" title="Gönderiyi Gizle" 
+                                class="px-3 py-1.5 rounded-xl bg-plum-900 border border-plum-800 text-cream-300 hover:border-champagne-400 hover:text-champagne-400 text-xs flex items-center gap-1.5 transition-all">
+                                <i class="fa-regular fa-eye-slash"></i>
+                                <span>Gizle</span>
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <p class="mt-3.5 text-cream-100 text-sm sm:text-base leading-relaxed whitespace-pre-line break-words pl-13">${escapeHTML(tweet.content)}</p>
+
+                    ${(!isCommentsOpen && tweet.lastCommentPreview) ? `
+                        <div onclick="window.toggleComments('${tweet.id}')" class="mt-3.5 cursor-pointer bg-plum-950/70 hover:bg-plum-900/90 border border-champagne-400/25 rounded-xl p-3 transition-all group">
+                            <div class="flex items-center justify-between text-[11px] text-champagne-400 mb-1">
+                                <span class="font-semibold flex items-center gap-1.5">
+                                    <i class="fa-solid fa-reply fa-flip-horizontal text-[10px]"></i>
+                                    Son Yorum • ${escapeHTML(tweet.lastCommentPreview.authorGender)}, ${escapeHTML(String(tweet.lastCommentPreview.authorAge))}
+                                </span>
+                                <span class="text-cream-300/60 group-hover:text-champagne-400 transition-colors">Tümünü gör <i class="fa-solid fa-chevron-down text-[9px] ml-0.5"></i></span>
+                            </div>
+                            <p class="text-xs text-cream-100/90 line-clamp-2 break-words">${escapeHTML(tweet.lastCommentPreview.text)}</p>
+                        </div>
+                    ` : ''}
+
+                    <div class="mt-4 pt-3 flex items-center gap-6 border-t border-plum-800/40">
+                        <button onclick="window.toggleLike('${tweet.id}', ${isLiked})" 
+                            class="flex items-center gap-2 text-xs font-medium transition-colors py-1 px-2 rounded-lg hover:bg-plum-900 ${isLiked ? 'text-champagne-400' : 'text-cream-300 hover:text-champagne-400'}">
+                            <i class="${isLiked ? 'fa-solid' : 'fa-regular'} fa-heart text-sm"></i>
+                            <span>${totalLikes} Beğeni</span>
+                        </button>
+
+                        <button onclick="window.toggleComments('${tweet.id}')" 
+                            class="flex items-center gap-2 text-xs font-medium transition-colors py-1 px-2 rounded-lg hover:bg-plum-900 ${hasComments ? 'text-champagne-400' : 'text-cream-300 hover:text-champagne-400'}">
+                            <i class="${hasComments ? 'fa-solid' : 'fa-regular'} fa-comment text-sm"></i>
+                            <span>${commentCount > 0 ? `${commentCount} Yorum` : 'Yorum Yap'}</span>
+                        </button>
+                    </div>
+
+                    <div id="comments-section-${tweet.id}" class="${isCommentsOpen ? '' : 'hidden'} mt-3 pt-3 border-t border-plum-800/50 bg-plum-950/50 rounded-2xl p-3.5">
+                        <div id="comments-list-${tweet.id}" class="space-y-3 mb-3 max-h-60 overflow-y-auto pr-1">
+                            <p class="text-xs text-cream-300/50 italic">Yorumlar yükleniyor...</p>
+                        </div>
+                        <form onsubmit="window.submitComment(event, '${tweet.id}')" class="flex gap-2">
+                            <input type="text" id="comment-input-${tweet.id}" maxlength="200" placeholder="Anonim yorum yaz..." required
+                                class="flex-1 bg-plum-900 border border-plum-800 rounded-xl px-3.5 py-2 text-xs text-cream-100 placeholder-cream-300/40 focus:outline-none focus:border-champagne-400">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-champagne-400 text-plum-950 font-bold text-xs hover:bg-champagne-500 transition-colors shrink-0">
+                                Gönder
+                            </button>
+                        </form>
+                    </div>
+                `;
+                tweetsFeed.appendChild(article);
+
+                if (isCommentsOpen) {
+                    subscribeToComments(tweet.id);
+                }
+            });
+        }
+
+        // 5. BEĞENİ (LIKE) İŞLEMİ
+        window.toggleLike = async (tweetId, currentlyLiked) => {
+            if (!currentUser) return;
+            const tweetRef = doc(db, 'tweets', tweetId);
+            try {
+                if (currentlyLiked) {
+                    await updateDoc(tweetRef, { likes: arrayRemove(currentUser.uid) });
+                } else {
+                    await updateDoc(tweetRef, { likes: arrayUnion(currentUser.uid) });
+                }
+            } catch (error) {
+                console.error("Beğeni hatası:", error);
+                showToast("İşlem gerçekleştirilemedi.", true);
+            }
+        };
+
+        // 6. KENDİ TWEETİNİ GİZLEME İŞLEMİ
+        window.promptHideTweet = (tweetId) => {
+            tweetToHideId = tweetId;
+            hideModal.classList.remove('hidden');
+        };
+
+        document.getElementById('cancel-hide-btn').addEventListener('click', () => {
+            tweetToHideId = null;
+            hideModal.classList.add('hidden');
+        });
+
+        document.getElementById('confirm-hide-btn').addEventListener('click', async () => {
+            if (!tweetToHideId) return;
+            const btn = document.getElementById('confirm-hide-btn');
+            btn.disabled = true;
+            try {
+                await updateDoc(doc(db, 'tweets', tweetToHideId), {
+                    isHidden: true
+                });
+                showToast("Gönderiniz gizlendi.");
+                hideModal.classList.add('hidden');
+            } catch (error) {
+                console.error("Gizleme hatası:", error);
+                showToast("Gönderi gizlenemedi.", true);
+            } finally {
+                btn.disabled = false;
+                tweetToHideId = null;
+            }
+        });
+
+        // 7. YORUMLAR (AÇMA, DİNLEME VE EKLEME)
+        window.toggleComments = (tweetId) => {
+            const section = document.getElementById(`comments-section-${tweetId}`);
+            if (!section) return;
+
+            if (openComments.has(tweetId)) {
+                openComments.delete(tweetId);
+                section.classList.add('hidden');
+            } else {
+                openComments.add(tweetId);
+                section.classList.remove('hidden');
+                subscribeToComments(tweetId);
+            }
+        };
+
+        function subscribeToComments(tweetId) {
+            if (commentListeners.has(tweetId)) {
+                const unsub = commentListeners.get(tweetId);
+                unsub();
+            }
+
+            const commentsRef = collection(db, 'tweets', tweetId, 'comments');
+            const unsub = onSnapshot(commentsRef, (snapshot) => {
+                const listEl = document.getElementById(`comments-list-${tweetId}`);
+                if (!listEl) return;
+
+                const comments = [];
+                snapshot.forEach(d => comments.push({ id: d.id, ...d.data() }));
+                comments.sort((a, b) => {
+                    const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : Date.now();
+                    const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : Date.now();
+                    return timeA - timeB;
+                });
+
+                const tweetRef = doc(db, 'tweets', tweetId);
+                updateDoc(tweetRef, {
+                    commentCount: comments.length,
+                    lastCommentPreview: comments.length > 0 ? {
+                        authorGender: comments[comments.length - 1].authorGender,
+                        authorAge: comments[comments.length - 1].authorAge,
+                        text: comments[comments.length - 1].text
+                    } : null
+                }).catch(() => {});
+
+                if (comments.length === 0) {
+                    listEl.innerHTML = `<p class="text-xs text-cream-300/50 text-center py-2">Henüz yorum yapılmamış. İlk yorumu sen yap!</p>`;
+                    return;
+                }
+
+                listEl.innerHTML = comments.map(c => `
+                    <div class="bg-plum-900/80 border border-plum-800/80 rounded-xl p-2.5">
+                        <div class="flex items-center justify-between text-[11px] mb-1">
+                            <span class="font-semibold text-champagne-400">
+                                Anonim Kullanıcı <span class="text-cream-300 font-normal">(${escapeHTML(c.authorGender)}, ${escapeHTML(String(c.authorAge))})</span>
+                            </span>
+                            <span class="text-cream-300/50">${formatTime(c.createdAt)}</span>
+                        </div>
+                        <p class="text-xs text-cream-100 leading-relaxed break-words">${escapeHTML(c.text)}</p>
+                    </div>
+                `).join('');
+            });
+
+            commentListeners.set(tweetId, unsub);
+        }
+
+        window.submitComment = async (event, tweetId) => {
+            event.preventDefault();
+            if (!currentUser || !currentUserProfile) return;
+
+            const input = document.getElementById(`comment-input-${tweetId}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.disabled = true;
+            try {
+                await addDoc(collection(db, 'tweets', tweetId, 'comments'), {
+                    authorId: currentUser.uid,
+                    authorGender: currentUserProfile.gender,
+                    authorAge: currentUserProfile.age,
+                    text: text,
+                    createdAt: serverTimestamp()
+                });
+
+                const tweetRef = doc(db, 'tweets', tweetId);
+                await updateDoc(tweetRef, {
+                    commentCount: increment(1),
+                    lastCommentPreview: {
+                        authorGender: currentUserProfile.gender,
+                        authorAge: currentUserProfile.age,
+                        text: text
+                    }
+                });
+
+                input.value = '';
+                showToast("Yorumunuz eklendi.");
+            } catch (error) {
+                console.error("Yorum ekleme hatası:", error);
+                showToast("Yorum gönderilemedi.", true);
+            } finally {
+                input.disabled = false;
+                input.focus();
+            }
+        };
+    </script>
+</body>
+</html>
