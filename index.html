@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#12090D">
-    <link rel="manifest" href="./manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LibibChat">
+    <link rel="apple-touch-icon" href="https://via.placeholder.com/180/1F0F16/D4AF37?text=L">
     <title>LibibChat — Anonim Lounge</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -87,6 +90,22 @@
         <div class="w-12 h-12 rounded-full border-2 border-plum-800 border-t-champagne-400 animate-spin mb-4"></div>
         <h1 class="font-serif text-3xl text-champagne-400 tracking-wider">LibibChat</h1>
         <p class="text-cream-300 text-xs mt-1 tracking-widest uppercase">Lounge Hazırlanıyor...</p>
+    </div>
+
+    <!-- iPhone Ana Ekrana Ekleme Rehberi (MODAL) -->
+    <div id="iphone-install-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-plum-900 border border-champagne-400/40 rounded-3xl p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-2xl bg-champagne-500/10 border border-champagne-400/30 flex items-center justify-center text-champagne-400 mb-4 mx-auto">
+                <i class="fa-solid fa-arrow-up-from-bracket text-xl"></i>
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-cream-100 mb-2">iPhone Ana Ekrana Ekle</h3>
+            <p class="text-cream-300 text-sm leading-relaxed mb-5">
+                Safari'de alttaki veya üstteki <span class="text-champagne-400 font-semibold">Paylaş</span> simgesine dokunun, ardından <span class="text-champagne-400 font-semibold">"Ana Ekrana Ekle"</span> seçeneğini seçin.
+            </p>
+            <button type="button" id="close-iphone-modal-btn" class="w-full py-3 rounded-xl bg-champagne-400 text-plum-950 text-sm font-bold hover:bg-champagne-500 transition-colors">
+                Anladım
+            </button>
+        </div>
     </div>
 
     <!-- 1. AŞAMA: İLK GİRİŞ (ONBOARDING - CİNSİYET VE YAŞ) -->
@@ -213,11 +232,11 @@
             </div>
 
             <div class="flex items-center gap-2">
-                <!-- Chrome Yükleme Butonu -->
-                <button id="chrome-install-btn" type="button"
-                    class="hidden px-3 py-1.5 rounded-full bg-champagne-500/15 border border-champagne-400/50 text-champagne-400 hover:bg-champagne-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all">
-                    <i class="fa-solid fa-download"></i>
-                    <span>Uygulamayı Yükle</span>
+                <!-- Sadece iPhone Ana Ekrana Ekle Butonu -->
+                <button id="iphone-install-btn" type="button"
+                    class="px-3 py-1.5 rounded-full bg-champagne-500/15 border border-champagne-400/50 text-champagne-400 hover:bg-champagne-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all">
+                    <i class="fa-brands fa-apple text-sm"></i>
+                    <span>Ana Ekrana Ekle</span>
                 </button>
 
                 <!-- Kullanıcı Rozeti -->
@@ -295,7 +314,6 @@
         let pendingAge = null;
         let tweetToHideId = null;
         let feedUnsubscribe = null;
-        let deferredInstallPrompt = null;
         const openComments = new Set();
         const commentListeners = new Map();
 
@@ -305,42 +323,30 @@
         const mainApp = document.getElementById('main-app');
         const confirmModal = document.getElementById('confirm-modal');
         const hideModal = document.getElementById('hide-modal');
-        const chromeInstallBtn = document.getElementById('chrome-install-btn');
+        const iphoneInstallModal = document.getElementById('iphone-install-modal');
+        const iphoneInstallBtn = document.getElementById('iphone-install-btn');
+        const closeIphoneModalBtn = document.getElementById('close-iphone-modal-btn');
         const tweetsFeed = document.getElementById('tweets-feed');
         const emptyFeed = document.getElementById('empty-feed');
 
-        // Service Worker Kaydı ve Chrome Yükleme Penceresi
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch((err) => {
-                    console.error('Service Worker kaydı başarısız:', err);
-                });
-            });
+        // Sadece iPhone Ana Ekrana Ekle Butonu Davranışı
+        const isIPhone = /iphone|ipod/i.test(window.navigator.userAgent);
+        const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+
+        if (isStandalone && iphoneInstallBtn) {
+            iphoneInstallBtn.classList.add('hidden');
         }
 
-        window.addEventListener('beforeinstallprompt', (event) => {
-            event.preventDefault();
-            deferredInstallPrompt = event;
-            chromeInstallBtn?.classList.remove('hidden');
-        });
-
-        chromeInstallBtn?.addEventListener('click', async () => {
-            if (!deferredInstallPrompt) return;
-            deferredInstallPrompt.prompt();
-            const { outcome } = await deferredInstallPrompt.userChoice;
-            if (outcome === 'accepted') {
-                showToast('LibibChat yükleniyor...');
+        iphoneInstallBtn?.addEventListener('click', () => {
+            if (isIPhone) {
+                iphoneInstallModal?.classList.remove('hidden');
             } else {
-                showToast('Yükleme iptal edildi.');
+                showToast("Bu özellik yalnızca iPhone içindir.");
             }
-            deferredInstallPrompt = null;
-            chromeInstallBtn.classList.add('hidden');
         });
 
-        window.addEventListener('appinstalled', () => {
-            deferredInstallPrompt = null;
-            chromeInstallBtn?.classList.add('hidden');
-            showToast('LibibChat ana ekrana yüklendi!');
+        closeIphoneModalBtn?.addEventListener('click', () => {
+            iphoneInstallModal?.classList.add('hidden');
         });
 
         // Yardımcı Fonksiyon: Sofistike Bildirim Gösterimi
